@@ -11,6 +11,7 @@ public class ShiftActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         immersive();
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         game = new WebView(this);
         game.setBackgroundColor(0xff0c161b);
         game.getSettings().setJavaScriptEnabled(true);
@@ -21,7 +22,7 @@ public class ShiftActivity extends Activity {
         game.loadUrl("file:///android_asset/index.html");
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus); if(focus) immersive();}
-    @Override protected void onPause(){game.evaluateJavascript("window.pauseGame && pauseGame()",null);game.onPause();super.onPause();}
-    @Override protected void onResume(){super.onResume();game.onResume();}
+    @Override protected void onPause(){game.evaluateJavascript("window.audioAway && audioAway(); window.pauseGame && pauseGame()",null);game.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();game.onResume();game.evaluateJavascript("window.audioBack && audioBack()",null);}
     @Override public void onBackPressed(){game.evaluateJavascript("window.backGame ? backGame() : true", result -> {if ("true".equals(result)) finish();});}
 }

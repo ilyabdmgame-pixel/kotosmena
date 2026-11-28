@@ -10,10 +10,9 @@ function drawParticles(dt){
  for(let i=particles.length-1;i>=0;i--){
   const f=particles[i];f.t+=dt;if(f.t>=f.duration){particles.splice(i,1);continue}
   f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=dt*58;
-  const age=Math.floor(f.t/f.duration*6)/6;
+  const age=f.t/f.duration;
   g.save();g.translate(f.x,f.y);g.rotate(f.turn);g.scale(1-age*.7,1-age*.8);
-  if(f.star)shape('M 0 -6 L 2 -1 7 -2 3 1 4 6 0 3 -4 5 -3 0 -6 -2 -2 -2 Z','#ffdd8c',ink,1.2);
-  else shape('M -7 2 Q -10 -2 -5 -3 Q -4 -9 1 -6 Q 7 -8 7 -2 Q 12 1 6 3 Q 1 6 -7 2 Z','#f8e4bd',ink,1.2);
+  g.globalAlpha=1-age;cel(g,f.star?'spark':'steam0',0,0,f.star?15:13,null,.5,.5);
   g.restore()
  }
 }

@@ -36,7 +36,10 @@ def build():
                                (("AAPT", "aapt"), ("D8", "d8"),
                                 ("ZIPALIGN", "zipalign"), ("APKSIGNER", "apksigner"))]
     BUILD.mkdir(exist_ok=True)
-    keystore = BUILD / "local-debug.keystore"
+    signing_key = os.environ.get("KOTOSMENA_KEYSTORE")
+    keystore = Path(signing_key) if signing_key else BUILD / "local-debug.keystore"
+    if signing_key and not keystore.is_file():
+        raise SystemExit("KOTOSMENA_KEYSTORE points to a missing file.")
     if not keystore.exists():
         run(keytool, "-genkeypair", "-keystore", keystore, "-alias", "debug",
             "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname",
@@ -56,8 +59,8 @@ def build():
             apk.write(work / "classes.dex", "classes.dex")
         run(align, "-f", "4", unsigned, work / "aligned.apk")
         out = work / "signed.apk"
-        run(signer, "sign", "--ks", keystore, "--ks-key-alias", "debug",
-            "--ks-pass", "pass:android", "--out", out, work / "aligned.apk")
+        password = "env:KOTOSMENA_STOREPASS" if signing_key else "pass:android"
+        run(signer, "sign", "--ks", keystore, "--ks-pass", password, "--out", out, work / "aligned.apk")
         run(signer, "verify", "--verbose", out)
         with ZipFile(out) as apk:
             for asset in (ROOT / "assets").iterdir():

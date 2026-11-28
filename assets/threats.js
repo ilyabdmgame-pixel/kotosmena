@@ -14,8 +14,8 @@ function machineState(s){
  const period={L:3.8,P:4.15,E:3.45}[s.type],duration={L:1.02,P:.97,E:.84}[s.type];
  const q=t%period;
  const off=(s.type==='P'&&steamStopped())||(!customChapter&&(
-  (s.type==='E'&&level===3&&beat>=2)||(s.type==='L'&&level===1&&beat>=3)||
-  ((s.type==='L'||s.type==='E')&&level===4&&boss?.hp===0)
+  (s.type==='E'&&level===3&&beat>=2)||
+  ((s.type==='L'||s.type==='E')&&boss?.hp===0)
  ));
  const warm=!off&&q>=period-duration-.82&&q<period-duration;
  const fire=q-(period-duration);
@@ -50,7 +50,7 @@ function sees(e,range,vertical){return Math.abs(p.x-e.x)<range&&Math.abs(p.y-e.s
 function hover(e,dt){
  if(e.mode==='aim'){
   if(e.timer>0)return;
-  const vx=e.lockX-e.x,vy=e.lockY-e.y,len=Math.max(1,Math.hypot(vx,vy));
+  cue('enemyShot');const vx=e.lockX-e.x,vy=e.lockY-e.y,len=Math.max(1,Math.hypot(vx,vy));
   bolts.push({x:e.x,y:e.y,v:210*vx/len,vy:210*vy/len,enemy:true,ttl:1.65});
   changeMode(e,'roam',2.5);return
  }

@@ -27,3 +27,14 @@ button[data-key=left]:before,button[data-key=right]:before{border-color:var(--in
 #cinema{position:fixed;right:max(15px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:4}#cinema button{min-height:34px;font-size:15px;background:#f7e4bdde}.readings #relayCount:empty{display:none}.finale #departure{display:none}.hud #shell{color:#752e32}
 
 #shell{display:inline-flex;align-items:center;gap:3px}#shell:before{content:'';display:block;width:11px;height:12px;background:currentColor;clip-path:polygon(0 12%,50% 0,100% 12%,92% 63%,75% 83%,50% 100%,25% 83%,8% 63%)}
+.soundLink{position:absolute;right:max(19px,env(safe-area-inset-right));bottom:max(17px,env(safe-area-inset-bottom));z-index:1;font-size:16px}
+#soundroom article{width:min(450px,95vw)}#soundroom header{justify-content:space-between;margin-bottom:12px}
+.fader{display:grid;grid-template-columns:82px 1fr 46px;align-items:center;gap:12px;min-height:48px;font:800 italic 20px var(--type)}
+.fader input{accent-color:#a24735;width:100%;height:36px}.fader output{text-align:right;font:700 14px system-ui;color:#635143}
+#soundroom details{border-top:1px solid #bda47e;padding:8px 1px}#soundroom summary{cursor:pointer;font:800 italic 18px var(--type);min-height:26px}
+#soundroom details p{margin:6px 0;font-size:14px}#dialog .row{flex-wrap:wrap}
+@media(max-width:630px){.intro{max-width:53%}.intro .row{gap:5px;flex-wrap:wrap}.intro .row button{padding-inline:11px;font-size:16px}}
+.plate #goalLine{letter-spacing:0;text-transform:none;font:600 11px/1.2 system-ui;margin-top:3px;max-width:min(37vw,270px);color:#554134}
+#cards .card{height:clamp(62px,25vh,143px)}#cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#soundroom a{color:#614438}
+#journal article{width:min(590px,94vw)}#journal header{justify-content:space-between}#logEntries{max-height:60vh;overflow:auto;touch-action:pan-y}#logEntries h3{font:800 italic 20px var(--type);margin:12px 0 3px}#logEntries p{font-size:15px;line-height:1.3;margin:2px 0 6px}

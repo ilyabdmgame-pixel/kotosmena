@@ -19,16 +19,16 @@ async function tap(selector){
 }
 const cell=(r,c)=>tap('.gridCell[data-r="'+r+'"][data-c="'+c+'"]'),tool=id=>tap('[data-brush="'+id+'"]'),tab=i=>tap('#toolTabs button:nth-child('+i+')');
 await js("localStorage.clear();saved.slot={level:2,time:3};saved.unlocked=2;persist();show()");
-const campaign=await js("localStorage.getItem('catshift7')");
+const campaign=await js("localStorage.getItem('catshift10')");
 await tap('#workshop');await tap('#newMap');assert.equal(await js('mode'),'editor');
 await js("el.mapName.value='Депо на орбите';el.mapName.dispatchEvent(new Event('change'));el.theme.value=1;el.theme.dispatchEvent(new Event('change'))");
 await cell(1,1);await cell(1,2);await cell(1,3);await tab(2);await tool('lift');await cell(2,1);await cell(1,1);
-await tab(5);await tool('guard');await cell(2,4);await tool('sentry');await cell(2,3);await tab(2);await tool('gear');await cell(2,3);
+await tool('magnet');await cell(1,3);await cell(2,5);await tab(5);await tool('guard');await cell(2,4);await tool('sentry');await cell(2,3);await tab(2);await tool('gear');await cell(2,3);
 await tab(3);await tool('key');await cell(2,2);await tool('valve');await cell(1,2);await tap('#goalQueue div:nth-child(2) button');
 assert.deepEqual(await js("draft.goals.map(q=>q.kind)"),['valve','key']);
 await tap('#undoTile');await tap('#redoTile');await tap('#saveMap');await call('Page.reload',{ignoreCache:true});await sleep(400);await tap('#workshop');
 assert.equal(await js("el.mapList.querySelector('strong').textContent"),'Депо на орбите');await tap('.mapRow button:nth-last-child(2)');
-await snap('editor');await tap('#testMap');assert.deepEqual(await js("[mode,scenery,guards.length,lifts.length,marks.map(m=>m.id)]"),['play',1,2,1,['valve','key','exit']]);
+await snap('editor');await tap('#testMap');assert.deepEqual(await js("[mode,scenery,guards.length,lifts.length,rails.length,marks.map(m=>m.id)]"),['play',1,2,1,1,['valve','key','exit']]);
 await tap('#chartBtn');await tap('#closechart');await tap('#pause');await tap('#editReturn');assert.equal(await js('mode'),'editor');
 await tap('#testMap');
 console.log(await js(`(()=>{
@@ -41,4 +41,4 @@ console.log(await js(`(()=>{
 })()`));await tap('#home');await tap('.mapRow button.primary');assert.equal(await js('beat'),0);await js("backGame();backGame()");assert.equal(await js('mode'),'library');
 await tap('#newMap');await tab(1);await tool('erase');await cell(2,0);await tap('#testMap');assert.match(await js('el.draftNote.textContent'),/старт/);await tap('#undoTile');await tap('#addCols');assert.equal(await js('draft.width'),24);
 await tap('#saveMap');assert.equal(await js("el.mapList.children.length"),2);await tap('#leaveLibrary');
-assert.equal(await js("localStorage.getItem('catshift7')"),campaign);assert.deepEqual(errs,[]);console.log('touch, library, reload, campaign isolation, editor round-trip passed');ws.close();
+assert.equal(await js("localStorage.getItem('catshift10')"),campaign);assert.deepEqual(errs,[]);console.log('touch, library, reload, campaign isolation, editor round-trip passed');ws.close();

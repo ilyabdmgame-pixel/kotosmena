@@ -1,15 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const code=['route','pose','threats','campaign','world'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n');
+const code=['voyage','route','pose','threats','campaign','world'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n');
 const legacy={unlocked:3,slot:{level:1,cp:4,beat:1,cells:[3],time:24}},store=new Map([['catshift5',JSON.stringify(legacy)]]);
 vm.runInNewContext(code+`
-assert.equal(saved.slot.cp,8);assert.equal(saved.unlocked,3);assert.equal(saved.slot.cells[0],6);
-const expected=[2876,3245,3245,3245,3245],counts={};
-for(let i=0;i<5;i++){sector(i);assert.equal(length,2*expected[i]);
- for(const s of world){if(['H','F',...machineTypes].includes(s.type))counts[s.type]=(counts[s.type]||0)+1}
- console.log(chapter().name,length,world.filter(s=>['H','F',...machineTypes].includes(s.type)).length,guards.length,creatures.length)
-}
-console.log('devices',JSON.stringify(counts));
-sector(5,false,{name:'Test',bg:2,start:[2,0],exit:[2,6],rows:['','','=VLPE=='],entities:{'2:4':{enemy:'wasp'},'2:5':{enemy:'bomb'},'2:6':{enemy:'roller'}},links:[],beats:[]});
+assert.equal(saved.slot.level,2);assert.equal(saved.unlocked,6);assert.equal(saved.slot.cp,undefined);
+for(let i=0;i<10;i++){sector(i);assert(chapter().mainCount>=25);assert.equal(marks.length,chapters[i].beats.length+1)}
+sector(chapters.length,false,{name:'Test',bg:2,start:[2,0],exit:[2,6],rows:['','','=VLPE=='],entities:{'2:4':{enemy:'wasp'},'2:5':{enemy:'bomb'},'2:6':{enemy:'roller'}},links:[],beats:[]});
 for(const s of world.filter(s=>machineTypes.includes(s.type))){
  let hit=0,warn=0,safe=0;
  for(let i=0;i<600;i++){clock=i/100;const m=machineState(s);const x=m.x;

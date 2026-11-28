@@ -28,3 +28,5 @@
 #palette button{font-size:clamp(10px,1.3vw,12px);overflow-wrap:anywhere;min-width:0}#palette img,#palette i{width:22px;height:23px}.draftbar button,.draftbar select{font-size:14px;padding-inline:8px}#goalQueue button{font:700 10px system-ui}
 @media(max-width:670px){.bench{grid-template-columns:155px minmax(0,1fr)}#palette img,#palette i{width:17px}#palette button{min-height:34px;font-size:10px}.draftbar button,.draftbar select{font-size:12px;padding-inline:3px}}
 #toolTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#toolTabs button{min-width:0;min-height:29px}.ftV,.ftL,.ftP,.ftE{background:repeating-linear-gradient(125deg,#c69559 0 8px,#706151 8px 12px);font-size:0}
+
+canvas.artIcon{position:static;inset:auto;object-fit:contain}#palette .artIcon{width:24px;height:23px;flex:none}.chips .artIcon{width:22px;height:20px}

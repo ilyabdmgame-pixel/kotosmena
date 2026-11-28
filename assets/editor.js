@@ -1,14 +1,14 @@
 const MAP_PREFIX='catshift.map.v1.';
 const themes=['Трюм','Архив','Литейная','Турбинная','Мостик'];
-const floors={ '=':['Настил','━'],'.':['Платформа','┅'],B:['Конвейер','»'],S:['Пружина','↥'],F:['Хрупкая','╱'],H:['Пар','♨'],C:['Зарядка','ϟ'] };
-const entities={start:['Старт','К'],exit:['Шлюз','В'],guard:['Патруль','П'],sentry:['Часовой','Ч'],gear:['Шестерня','✹'],lift:['Лифт','↕']};
+const floors={ '=':['Настил','━'],'.':['Платформа','┅'],M:['Челнок','↔'],B:['Конвейер','»'],S:['Пружина','↥'],F:['Хрупкая','╱'],H:['Пар','♨'],C:['Зарядка','ϟ'] };
+const entities={start:['Старт','К'],exit:['Шлюз','В'],guard:['Патруль','П'],sentry:['Часовой','Ч'],gear:['Шестерня','✹'],lift:['Лифт','↕'],magnet:['Магнитная шина','∩']};
 for(const [id,name] of Object.entries(machineNames))floors[id]=[name,id];
 for(const [id,name] of Object.entries(creatureNames))entities[id]=[name,id];
 const enemyBrushes=['guard','sentry',...creatureKinds];
 const goalTools={key:['Ключ','Взять'],valve:['Вентиль','Перекрыть'],latch:['Мишень','Выстрелить'],rescue:['Диана','Освободить'],wax:['Цилиндр','Забрать']};
-const groups=[['Палуба',['=','.','B','S','C','erase']],['Объекты',['start','exit','gear','lift','removeObject']],['Цели',[...Object.keys(goalTools),'removeGoal']],['Ловушки',['F','H',...machineTypes]],['Враги',enemyBrushes]];
+const groups=[['Палуба',['=','.','B','S','C','M','erase']],['Объекты',['start','exit','gear','lift','magnet','removeObject']],['Цели',[...Object.keys(goalTools),'removeGoal']],['Ловушки',['F','H',...machineTypes]],['Враги',enemyBrushes]];
 const symbols={erase:['Стереть всё','×'],removeObject:['Снять объект','×'],removeGoal:['Снять цель','×']};
-const art={start:'hero.png',guard:'cast1.png',exit:'props2.png',C:'props0.png',B:'decks1.png',F:'decks2.png',S:'decks3.png',H:'props3.png','=':'decks0.png','.':'decks0.png',rescue:'cast0.png',valve:'props1.png'};
+const art={start:'hero.png',guard:'cast1.png',exit:'props2.png',C:'props0.png',B:'decks1.png',F:'decks2.png',S:'prop-2.png',M:'decks1.png',magnet:'prop-1.png',H:'props3.png','=':'decks0.png','.':'decks0.png',rescue:'cast0.png',valve:'props1.png'};
 const cloneMap=value=>JSON.parse(JSON.stringify(value));
 const cellKey=(r,c)=>r+':'+c;
 const sameCell=(point,r,c)=>point&&point[0]===r&&point[1]===c;
@@ -56,6 +56,7 @@ function openEditor(m,message=''){
 }
 function hint(){
  if(toolHints[brush])return toolHints[brush];
+ if(brush==='magnet')return liftStart?'Отметь посадку в другом столбце.':'Отметь начало магнитной шины.';
  if(brush==='lift')return liftStart?'Теперь коснись другой палубы в том же столбце.':'Укажи два конца шахты в одном столбце.';
  if(brush==='erase')return 'Убрать палубу и всё, что на ней стоит.';
  if(brush==='removeObject')return 'Снимает объекты клетки, включая концы лифта.';
@@ -78,7 +79,9 @@ function drawTool(id){
  return c.toDataURL()
 }
 function toolIcon(id){
- if(machineNames[id]||creatureNames[id]){const pic=document.createElement('img');pic.src=drawnIcons[id]||=kitIcon(id);pic.alt='';return pic}
+ const key={sentry:'tur',lift:'lift',key:'key',wax:'wax',latch:'gantry',valve:'valve'}[id];
+ if(key&&book.naturalWidth){const c=document.createElement('canvas');c.className='artIcon';c.width=80;c.height=64;const f=artRects[key],s=Math.min(78/f[2],62/f[3]);cel(c.getContext('2d'),key,40,32,f[2]*s,f[3]*s,.5,.5);return c}
+ if(machineNames[id]||creatureNames[id])return kitIcon(id);
  if(['sentry','gear','lift','key','wax','latch'].includes(id)){const pic=document.createElement('img');pic.src=drawnIcons[id]||=drawTool(id);pic.alt='';return pic}
 
  if(art[id]){const img=document.createElement('img');img.src=art[id];img.alt='';return img}
@@ -112,6 +115,7 @@ function renderGrid(){
     if(machineTypes.includes(tile.floor))chip(tile.floor);
     if(sameCell(draft.start,r,c))chip('start');if(sameCell(draft.exit,r,c))chip('exit');
     if(tile.enemy)chip(tile.enemy);if(tile.gear)chip('gear');
+    if(draft.magnets?.some(pair=>pair.some(q=>sameCell(q,r,c))))chip('magnet');
     if(draft.links.some(l=>l[0]===c&&(l[1]===r||l[2]===r)))labels.push('Лифт');
     const k=draft.goals.findIndex(q=>sameCell(q.at,r,c));if(k>=0)chip(draft.goals[k].kind,String(k+1),'order');
     b.append(chips)
@@ -134,11 +138,13 @@ function travelHistory(src,dst){
 function clearObjects(r,c,tile){
  if(sameCell(draft.start,r,c))draft.start=null;if(sameCell(draft.exit,r,c))draft.exit=null;
  draft.links=draft.links.filter(l=>l[0]!==c||(l[1]!==r&&l[2]!==r));
+ if(draft.magnets)draft.magnets=draft.magnets.filter(pair=>!pair.some(q=>sameCell(q,r,c)));
  delete tile.enemy;delete tile.gear
 }
 function place(r,c){
  const at=[r,c],key=cellKey(r,c);
- if(brush==='lift'&&!liftStart){liftStart=at;renderGrid();note(hint());return}
+ if((brush==='lift'||brush==='magnet')&&!liftStart){liftStart=at;renderGrid();note(hint());return}
+ if(brush==='magnet'&&(c===liftStart[1]||draft.magnets?.some(pair=>pair.some(q=>sameCell(q,r,c)||sameCell(q,...liftStart))))){note('Шине нужны две свободные клеммы в разных столбцах.');return}
  let ends=null;
  if(brush==='lift'){
   if(sameCell(liftStart,r,c)){liftStart=null;renderGrid();note(hint());return}
@@ -159,7 +165,9 @@ function place(r,c){
   else if(brush==='start'||brush==='exit')draft[brush]=at;
   else if(enemyBrushes.includes(brush))tile.enemy=brush;
   else if(brush==='gear')tile.gear=true;
-  else if(brush==='lift'){
+  else if(brush==='magnet'){
+   draft.tiles[cellKey(...liftStart)]||={floor:'.'};(draft.magnets||=[]).push([liftStart,at]);liftStart=null;note('Клеммы соединены.')
+  }else if(brush==='lift'){
    draft.tiles[cellKey(...liftStart)]||={floor:'.'};draft.links.push([c,...ends,0]);liftStart=null;note('Лифт соединяет палубы.')
   }else if(goalTools[brush]){
    const other=draft.goals.find(q=>sameCell(q.at,r,c));if(other)other.kind=brush;else draft.goals.push({kind:brush,at});
@@ -169,12 +177,12 @@ function place(r,c){
 }
 function compileDraft(m){
  const rows=Array.from({length:4},(_,r)=>Array.from({length:m.width},(_,c)=>m.tiles[cellKey(r,c)]?.floor||' ').join(''));
- return {name:titleOf(m),bg:m.bg,start:m.start,exit:m.exit,rows,links:m.links,entities:m.tiles,
+ return {name:titleOf(m),bg:m.bg,start:m.start,exit:m.exit,rows,links:m.links,magnets:m.magnets||[],entities:m.tiles,
  beats:m.goals.map(q=>[q.kind,...q.at,goalTools[q.kind][1],toolLabel(q.kind),null]),out:null}
 }
 function playDraft(){
  const issue=problem(draft);if(issue){note(issue);return false}
- clearHeld();particles.length=0;audioReady();sector(5,false,compileDraft(draft));lastLevel=-1;show();return true
+ clearHeld();particles.length=0;audioReady();sector(chapters.length,false,compileDraft(draft));lastLevel=-1;show();return true
 }
 el.workshop.onclick=openLibrary;el.leaveLibrary.onclick=()=>{mode='menu';show()};
 el.newMap.onclick=()=>{const m=makeDraft();m.name+=' '+(readMaps().length+1);openEditor(m);persisted='';storeDraft()};

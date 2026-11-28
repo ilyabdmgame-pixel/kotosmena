@@ -3,12 +3,12 @@ function resetActors(){
  hp=3;immune=1.4;alertTime=noise=shotWait=0;concealed=false;bolts=[];waves=[];
  guards=world.filter(s=>s.guard&&!creatureKinds.includes(s.guard)).map(s=>({s,x:s.x+s.w*.65,y:s.y,face:-1,disabled:0,sense:0,delay:.8,crate:s.x+s.w*.31,push:0}));
  resetThreats();
- const arena=level===4?{x:chapter().arenaCol*pitch,y:deckY[0],w:2*pitch}:null;
+ const arena=!customChapter&&world.find(s=>s.marker==='arena');
  boss=arena?{s:arena,hp:10,beat:0,cool:1.6,hit:0,weak:0,active:false,aidReady:true}:null
 }
 function shoot(){
  if(shotWait>0)return;if(energy<5){tell('Нужен заряд');return}
- energy-=5;shotWait=.31;noise=.65;flash=.14;const origin=forehead();
+ cue('fire');energy-=5;shotWait=.31;noise=.65;flash=.14;const origin=forehead();
  bolts.push({x:origin.x,y:origin.y,v:face*470,ttl:.9,enemy:false})
 }
 function bossTargets(){
@@ -17,9 +17,9 @@ function bossTargets(){
 }
 function strikeBoss(index){
  if(!boss.active||boss.hit>0||boss.hp<=0||index!==boss.weak)return;
- boss.hp--;boss.hit=.31;boss.weak=boss.hp<=2?1:1-index;
+ boss.hp--;cue('press');boss.hit=.31;boss.weak=boss.hp<=2?1:1-index;
  if(boss.hp===2){boss.cool=.9;tell('Берегись волны')}
- if(!boss.hp){missionEvent='silence';waves=[];bolts=bolts.filter(b=>!b.enemy);tell('К шлюпке');savePoint()}
+ if(!boss.hp){missionEvent='silence';waves=[];bolts=bolts.filter(b=>!b.enemy);tell('Капитан замолчал. В док!');savePoint()}
 }
 function melee(){
  for(const e of creatures)if(e.mode!=='gone'&&Math.abs(e.x-p.x)<84&&Math.abs(e.y-(p.y-40))<45)defeatCreature(e);
@@ -28,7 +28,7 @@ function melee(){
  if(boss&&Math.abs(p.y-boss.s.y)<75)bossTargets().forEach((x,i)=>{if(Math.abs(x-p.x)<93)strikeBoss(i)})
 }
 function hurt(){
- if(immune>0)return;hp--;immune=1.4;
+ if(immune>0)return;cue('hurt');hp--;immune=1.4;
  if(hp<=0){const beaten=boss?.hp===0;life++;respawn();if(beaten&&boss)boss.hp=0;savePoint();tell('Аварийная сборка у стойки')}
  else tell('Обшивка повреждена')
 }
@@ -47,13 +47,13 @@ function campaignTick(dt){
   concealed ||= hidden;
   const seen=dy<67&&Math.abs(dx)<215&&dx*e.face>0&&!hidden,heard=noise>0&&Math.abs(dx)<170&&dy<85;
   e.sense=Math.max(0,Math.min(1,e.sense+dt*(seen||heard?1.55:-1.1)));e.delay-=dt;
-  if(e.sense>=.98&&e.delay<=0){e.face=dx<0?-1:1;alertTime=2.2;e.delay=1.65;bolts.push({x:e.x,y:e.y-28,v:e.face*185,ttl:2,enemy:true})}
+  if(e.sense>=.98&&e.delay<=0){e.face=dx<0?-1:1;alertTime=2.2;cue('enemyShot');e.delay=1.65;bolts.push({x:e.x,y:e.y-28,v:e.face*185,ttl:2,enemy:true})}
  }
- if(boss&&boss.hp>0&&beat===3){
+ if(boss&&boss.hp>0&&beat>=1){
   boss.active=Math.abs(p.y-boss.s.y)<245&&p.y<=boss.s.y+30&&p.x>boss.s.x-260&&p.x<boss.s.x+boss.s.w+540;
   if(boss.active&&boss.aidReady&&hp===1){hp++;boss.aidReady=false;tell('Диана починила обшивку')}
   if(boss.active){boss.hit-=dt;boss.cool-=dt;
-   if(boss.cool<=0){const raging=boss.hp<=2;boss.cool=raging?1.6:2.45;boss.beat++;
+   if(boss.cool<=0){const raging=boss.hp<=2;boss.cool=raging?1.6:2.45;boss.beat++;cue(raging||boss.beat%2===0?'wave':'enemyShot');
     const xs=bossTargets(),u=xs[raging?1:boss.beat%2],dir=p.x<u?-1:1;
     if(raging||boss.beat%2===0)waves.push({x:u,y:boss.s.y,v:dir*(raging?210:160),ttl:3.2});
     else for(let j=0;j<2;j++)bolts.push({x:u-j*dir*25,y:Math.min(boss.s.y-27,p.y-28),v:dir*190,ttl:3,enemy:true})

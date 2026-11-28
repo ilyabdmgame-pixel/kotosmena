@@ -1,59 +1,84 @@
-const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-const src=['route','pose','threats','campaign','world'].map(k=>fs.readFileSync('assets/'+k+'.js','utf8')).join('\n');
-const run=`
-for(let n=0;n<5;n++){
- sector(n);const dist=[0,0,0,0];let where='',ticks=0;const cuts=[];
- function step(){
-  const x=p.x,y=p.y,hh=hp;tick(1/120);if(hh>hp&&process.env.TRACE)console.log('hurt',n,where,Math.round(x),Math.round(y),hp);if(missionEvent){cuts.push(missionEvent);missionEvent=null}
-  dist[p.x>x?0:1]+=Math.abs(p.x-x);dist[p.y>y?2:3]+=Math.abs(p.y-y);
-  if(++ticks>100000||life)throw Error('fall '+[n,beat,where,p.x,p.y,life]);
- }
- function until(f){for(let i=0;!f();i++){if(i>4000)throw Error('timeout '+[n,beat,where,p.x,p.y,ride?.tier,ride?.col,hp,energy]);step()}}
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=['voyage','route','pose','threats','campaign','world'].map(n=>fs.readFileSync('assets/'+n+'.js','utf8')).join('\n');
+vm.runInNewContext(code+`
+for(let n=0;n<chapters.length;n++){
+ if(process.env.ONLY!=null&&+process.env.ONLY!==n)continue;
+ sector(n);let ticks=0,target=0,jumps=0,trains=0,railsUsed=0,springs=0,prevLife=0;
+ const scenes=[];
  function tap(k){keys.delete(k);press(k);keys.delete(k)}
- function walk(x){const sign=x>p.x?1:-1,dir=sign>0?'right':'left';
-  keys.delete(sign>0?'left':'right');keys.add(dir);
-  until(()=>{
-   const s=ride;if(s&&machineTypes.includes(s.type)){
-    const m=machineState(s),ahead=(m.x-p.x)*sign;
-    if(s.type==='V'&&ahead<75&&ahead>34)tap('jump');
-    if((s.type==='L'||s.type==='E')&&ahead<87&&ahead>65&&(m.live||m.warm))tap('jump');
-    if(s.type==='P'&&ahead>68&&ahead<92&&(m.live||m.warm)){keys.delete(dir);until(()=>{const v=machineState(s);return !v.warm&&!v.live});keys.add(dir)}
-   }
-   const enemy=creatures.find(e=>e.mode!=='gone'&&(e.x-p.x)*sign>0&&Math.abs(e.x-p.x)<208&&Math.abs(p.y-e.s.y)<35);
-   if(enemy&&energy>20&&shotWait<=0)tap('fire');
-   if(ride?.type==='H'&&activeSoon(ride)&&Math.abs(ride.x+ride.w*.5-p.x)<58&&(ride.x+ride.w*.5-p.x)*sign>35)tap('jump');return (p.x-x)*sign>=0});
-  keys.delete(dir)
+ function direction(d){keys.delete('left');keys.delete('right');if(d)press(d>0?'right':'left')}
+ function step(){
+  const enemy=creatures.find(e=>e.mode!=='gone'&&Math.abs(e.x-p.x)<196&&Math.abs(e.y-p.y+34)<50&&(e.x-p.x)*face>0);
+  if(enemy&&shotWait<=0&&energy>8)tap('fire');
+  tick(1/120);ticks++;if(missionEvent){scenes.push(missionEvent);missionEvent=null}
+  if(life!==prevLife)throw Error('death at '+[n+1,target,life,checkpoint,p.x,p.y]);
  }
- function activeSoon(s){return level!==2||beat<1}
- function settle(){keys.clear();for(let i=0;i<26;i++)step()}
- function route(to){
-  let q=[[ride,[]]],seen=new Set([ride]);
-  while(q.length){let [s,path]=q.shift();if(s===to)return path;
-   let options=world.filter(b=>b.tier===s.tier&&Math.abs(b.col-s.col)===1).map(b=>[b,null]);
-   for(let l of lifts){if(l.a===s&&beat>=l.unlock)options.push([l.b,l]);if(l.b===s)options.push([l.a,l])}
-   for(let [b,l] of options)if(!seen.has(b)){seen.add(b);q.push([b,[...path,[b,l]]])}
-  }throw Error('no route '+[n,beat,to.tier,to.col])
- }
- function travel(to){
-  for(let [b,l] of route(to)){let a=ride;if(a.type==='C'){walk(a.x+a.w*.47);settle();press('act');until(()=>energy>=99);keys.delete('act')}where='travel '+[a.tier,a.col,b.tier,b.col];
-   if(l){walk(l.x);settle();tap('act');until(()=>!climb);if(ride!==b)throw Error('lift failed '+where);continue}
-   const right=b.col>a.col,edge=right?a.x+a.w:a.x,dest=right?b.x:b.x+b.w,df=right?1:-1;
-   if(Math.abs(dest-edge)<4){walk(dest+16*df);until(()=>ride===b);continue}
-   walk(edge-22*df);until(()=>!!ride);tap('jump');walk(dest+39*df);until(()=>ride===b);
+ function until(fn,limit=650){for(let i=0;!fn();i++){if(i>limit)throw Error('stuck '+[n+1,target,ride?.i,Math.round(p.x),Math.round(p.y),hp]);step()}}
+ function go(x){const d=Math.sign(x-p.x);direction(d);until(()=>d*(x-p.x)<1);direction(0)}
+ function settle(){direction(0);for(let i=0;i<20;i++)step()}
+ function approach(x){
+  if(ride?.type==='V'&&Math.abs(x-p.x)>48){
+   const s=ride, d=Math.sign(x-p.x);direction(d);
+   if((machineState(s).x-p.x)*d>45){until(()=>Math.abs(machineState(s).x-p.x)<77||d*(x-p.x)<3)}
+   if(d*(x-p.x)>18){tap('jump');go(x);settle();until(()=>ride===s);return}
   }
+  go(x)
  }
- for(let k=0;k<chapters[n].beats.length;k++){
-  const m=marks[k];where=m.id;travel(m.s);where=m.id;
-  if(m.id==='latch'){walk(m.x-55);settle();keys.add('right');step();keys.clear();tap('fire');until(()=>beat===k+1)}
-  else{walk(m.x);settle();tap('act');assert.equal(beat,k+1,where)}
+ function jumpTo(s,d){
+  const a=ride;assert(a,'no takeoff '+target);const edge=d>0?a.x+a.w:a.x;
+  approach(edge-d*12);direction(d);tap('jump');jumps++;if(a.type==='S')springs++;
+  const aim=s.x+s.w*(d>0?.36:.64),trick=d===a.dir?a.trick:s.trick;let airTicks=0;
+  until(()=>{
+   if(ride===s)return true;
+   if(airTicks>5&&ride&&ride!==a)throw Error('landed on '+[ride.i,'instead of',target,n+1,p.x,p.y]);
+   if(trick==='double'&&airTicks===36){tap('jump');jumps++}
+   if(trick==='dash'&&airTicks===28){tap('jump');tap('dash');jumps++}
+   if((aim-p.x)*d<14)direction(0);else direction(d);
+   airTicks++;return false
+  });direction(0)
  }
- if(boss){const a=tileAt(0,chapter().arenaCol+1);travel(a);walk(a.x+20);settle();where='boss';
-  until(()=>{if(!boss.hp)return true;const dir=bossTargets()[boss.weak]>p.x?'right':'left';keys.add(dir);step();keys.clear();
-   const incoming=[...waves,...bolts.filter(b=>b.enemy)].some(b=>Math.abs(p.x-b.x)<100&&(p.x-b.x)*b.v>0);if(incoming&&ride)tap('jump');
-   if(shotWait<=0&&!bolts.some(b=>!b.enemy)&&Math.abs(p.y-boss.s.y)<8)tap('fire');return false});until(()=>!!ride)
+ function defeat(){
+  const s=boss.s;go(s.x+s.w*.48);settle();
+  until(()=>{
+   if(!boss.hp)return true;
+   if(!ride&&p.vy>0)direction(0);
+   if(ride){
+    direction(Math.sign(bossTargets()[boss.weak]-p.x));step();direction(0);
+    if(shotWait<=0&&energy>=5)tap('fire');
+    if([...waves,...bolts.filter(b=>b.enemy)].some(v=>(p.x-v.x)*v.v>0&&Math.abs(p.x-v.x)<92))tap('jump')
+   }
+   return false
+  },3600);until(()=>!!ride)
  }
- const ex=marks.at(-1);travel(ex.s);walk(ex.x);settle();tap('act');assert.equal(mode,'win');
- assert(dist.every(v=>v>400));console.log('clear',n+1,'right left down up:',dist.map(Math.round),'sec',Math.round(elapsed),'events',cuts.join('/'));
+ let current=0;
+ function visit(i){
+  target=i;const s=world[i];if(i!==current){
+   const a=world[current],lift=lifts.find(l=>l.a===a&&l.b===s),rail=rails.find(r=>r.a===a&&r.b===s);
+   if(lift){approach(lift.x);settle();tap('act');assert(climb,'lift '+[n,i]);until(()=>!climb);trains++}
+   else if(rail){approach(rail.start);settle();tap('act');assert(railRide,'magnet '+[n,i]);direction(rail.dir);until(()=>{
+    if(!railRide)return true;
+    const f=arcGate(rail),remaining=f.dist-railRide.dist;
+    direction(n>=6&&remaining>17&&remaining<29&&(f.live||f.warn)?0:rail.dir);return false
+   });direction(0);railsUsed++}
+   else if(s.fromSpring){go(a.x+a.w*.5);settle();tap('jump');springs++;jumps++;until(()=>ride===s)}
+   else jumpTo(s,Math.sign(s.x-a.x))
+  }
+  if(s.type==='C'&&(!s.marker||Math.abs(marks.find(m=>m.s===s).x-s.x-s.w*.47)>52)&&!rails.some(r=>r.a===s||r.b===s)&&!lifts.some(l=>l.a===s||l.b===s)){go(s.x+s.w*.47);settle();press('act');for(let j=0;j<115;j++)step();keys.delete('act')}
+  current=i
+ }
+ for(const m of marks){
+  if(m.id==='exit'&&boss){const i=boss.s.i;while(current!==i)visit(current+Math.sign(i-current));defeat()}
+  const i=m.s.i,shortcut=lifts.find(l=>l.shortcut);
+  if(shortcut&&beat>=1&&(i===0||current===0&&i>=shortcut.b.i)){
+   const from=i===0?shortcut.b:shortcut.a;
+   while(current!==from.i)visit(current+Math.sign(from.i-current));
+   go(shortcut.x);settle();tap('act');assert(climb);until(()=>!climb);current=ride.i;trains++
+  }
+  while(current!==i)visit(current+Math.sign(i-current));
+  if(m.id==='latch'){go(m.x-57);settle();direction(1);step();direction(0);tap('fire');until(()=>beat>marks.indexOf(m))}
+  else{go(m.x);settle();tap('act');assert(mode==='win'||beat>marks.indexOf(m),'clue '+m.id)}
+ }
+ assert.equal(mode,'win');assert.equal(beat,chapter().beats.length);
+ console.log(n+1,chapter().name,'platforms',chapter().mainCount,'seconds',Math.round(elapsed),'jumps',jumps,'springs',springs,'rails',railsUsed,'lifts',trains,'falls',life);
 }
-`;
-vm.runInNewContext(src+run,{console,assert,process});
+`,{assert,console,process});
